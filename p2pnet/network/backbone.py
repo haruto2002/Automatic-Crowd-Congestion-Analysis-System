@@ -4,7 +4,7 @@ Backbone modules.
 """
 from torch import nn
 
-import network.vgg_ as models
+import p2pnet.network.vgg_ as models
 
 
 class BackboneBase_VGG(nn.Module):

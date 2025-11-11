@@ -1,0 +1,29 @@
+experiment_name: "videpo_input"
+result_save_dir: "outputs/${experiment_name}/results"
+job_id: null
+hydra:
+  run:
+    dir: "outputs/${experiment_name}/hydra_log"
+
+defaults:
+  - _self_
+  - io_info: parallel
+  - execution: parallel_video_input
+  - pipeline: parallel_video_input
+
+settings:
+  #====入力設定====
+  IO_info_dir: "${hydra:run.dir}/IO_info"
+  detection_weight_path: "cutout.pth"
+  #====出力設定====
+  detection_output_dir: "detection"
+  track_output_dir: "track"
+
+qsub_script:
+  save_dir: "${hydra:run.dir}/run_script"
+  qsub_magic:
+    num_node: 1
+    group: "gaa50073"
+    log_dir: "${hydra:run.dir}/log/"
+    cwd: "/home/aag16599bn/research/Automatic-Crowd-Congestion-Analysis-System"
+    env_path: "~/miniconda3/bin/activate hnakayama"

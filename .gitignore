@@ -6,11 +6,15 @@ debug*
 *.mov
 *.mp4
 *.MOV
+*.jpg
 __pycache__/
 .mypy_cache
 
 output*
+exp_outputs*
 samples
+
+debug.py
 
 run_pipeline_demo.sh
 

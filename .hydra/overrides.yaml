@@ -1,0 +1,4 @@
+- hydra_log_dir=
+- input_video_path_dir=demo_outputs/demo_videos/detection_run_info
+- output_dir=demo_outputs/demo_videos/results
+- gpu_id=0

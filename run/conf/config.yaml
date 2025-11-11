@@ -1,0 +1,15 @@
+defaults:
+  - _self_
+  - detector: p2pnet
+  - tracker: bytetrack
+  - detection_visualizer: display_detection
+  - tracking_visualizer: display_trajectory
+
+video_dir: "demo_videos"
+video_name: "demo_1s.mov"
+video_path: "${video_dir}/${video_name}"
+output_dir: "demo_outputs"
+
+hydra:
+  run:
+    dir: "${output_dir}/hydra_log"

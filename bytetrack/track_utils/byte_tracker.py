@@ -1,13 +1,13 @@
 import numpy as np
-from track_utils.kalman_filter import KalmanFilter
-from track_utils.matching import (
+from bytetrack.track_utils.kalman_filter import KalmanFilter
+from bytetrack.track_utils.matching import (
     linear_assignment,
     fuse_score,
     euclidean_distance,
     maha_distance,
     iou_distance,
 )
-from track_utils.basetrack import BaseTrack, TrackState
+from bytetrack.track_utils.basetrack import BaseTrack, TrackState
 
 
 class STrack(BaseTrack):

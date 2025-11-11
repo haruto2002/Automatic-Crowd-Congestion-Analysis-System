@@ -1,0 +1,23 @@
+job1:
+  steps:
+    - detection
+  node_type: "rt_HF"
+  node_parallel: false
+  gpu_parallel: true
+  cpu_parallel: false
+  num_use_node: 1
+  log_level: "INFO"
+  walltime: "6:00:00"
+
+job2:
+  steps:
+    - tracking
+  node_type: "rt_HC"
+  node_parallel: false
+  gpu_parallel: false
+  cpu_parallel: true
+  num_use_node: 1
+  log_level: "INFO"
+  walltime: "6:00:00"
+
+  

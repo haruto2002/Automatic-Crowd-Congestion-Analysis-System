@@ -20,141 +20,55 @@ conda activate <ENV_NAME>
 bash setup.sh
 ```
 
-# Run Pipeline
+# Overview of Main Directories
 
-## How to Run on ABCI
+This project contains the following main directories:
 
-### Run on a Node (Interactive)
+- `run`: This directory is used for managing and executing the overall pipeline.
+- `run_detection`: Contains code and resources for performing person detection from video data.
+- `run_tracking`: Contains code and resources for tracking detected persons across frames.
+
+For detailed usage and instructions, please refer to the README file in each directory.
+
+
+# How to Run
+
+## demo
+
+### Set script to run detection
 ```bash
-python run_job_hydra.py hydra.run.dir=<SAVE_DIR> settings.video_path=<PATH2VIDEO>
+python -m run_detection.set --video_root_dir demo_videos --save_root_dir demo_outputs/demo_videos --node_type rt_HF --pbs_walltime 1:00:00
 ```
 
-When running experiments via shell:
+### Run detection
 ```bash
-bash run_pipeline.sh <EXP_NAME> <PATH2VIDEO>
+bash demo_outputs/demo_videos/detection_run_info/run.sh
 ```
 
-### Job Submission
+### Run tracking
 ```bash
-qsub -v EXP_NAME={exp_name},VIDEO_PATH={video_path} run_pipeline.sh
+python -m run_tracking.main \
+hydra_log_dir=demo_outputs/demo_videos/tracking_hydra_log \
+node_type=rt_HF \
+result_dir=demo_outputs/demo_videos/results
 ```
 
-### Configuration Descriptions
+## 202408_Yokohama_WorldPorters
 
-`run_job_hydra.py` uses the Hydra framework to manage configurations and execute the pipeline. Configuration files are located in the `conf/` directory.
-
-`conf/config.yaml`: Main configuration file
-
-`conf/execution/default.yaml`: Specifies the pipeline to execute
-
-`conf/pipeline/default.yaml`: Defines execution scripts and input parameters for each step
-
-
-## Output Directory Structure
-```
-SAVE_DIR/
-├── .hydra/ 
-├── results/
-│   ├── img/                      # Frame images extracted from the video
-│   ├── detection/           # Merged detection results for the whole 
-│   ├── detection_vis/           # Visualization of detections
-│   ├── track/
-│   ├── track_vis/                    # Tracking results (ByteTrack output)
-│   ├── crowd_risk_score/         # Output of crowd risk score
-│   ├── risk_heatmap/             # Visualization of risk estimation
-│   └── time_log.txt             # Log of processing time for each step
-└── run_job_hydra.log  
-```
-
-## Parallel Processing
-If you want to process multiple videos in parallel, configure `conf/config_parallel.yaml`, `conf/execution/parallel.yaml`, `conf/pipeline/parallel.yaml`, and `conf/io_info/parallel.yaml`, then run the following:
+### Set script to run detection
 ```bash
-python run_job_hydra_parallel.py
-```
-<img src="figs/parallel_processing.png" alt="parallel_processing" style="display:block; margin-bottom:30px;" />
-
-# Details
-## Head Detection (P2PNet)
-P2PNet was proposed in the paper:
-[Rethinking Counting and Localization in Crowds: A Purely Point-Based Framework (ICCV 2021)](https://openaccess.thecvf.com/content/ICCV2021/html/Song_Rethinking_Counting_and_Localization_in_Crowds_A_Purely_Point-Based_Framework_ICCV_2021_paper.html)
-by Qingyu Song *et al.*
-```
-bash scripts/p2pnet/run_fullsize_inference_ddp.sh <WEIGHT_PATH> <IMG_DIR> <DET_OUT_DIR> <DET_DATA_DIR> <LOG_LEVEL>
+python -m run_detection.set --video_root_dir /home/aag16599bn/research/hanabi_videos/202408_Yokohama_WorldPorters --save_root_dir demo_outputs/202408_Yokohama_WorldPorters --node_type rt_HF --pbs_walltime 1:00:00
 ```
 
-## Head Tracking (ByteTrack)
-ByteTrack was proposed in the paper:
-[ByteTrack: Multi-Object Tracking by Associating Every Detection Box (ECCV 2022)](https://arxiv.org/abs/2110.06864)
-by Zhang *et al.*
-```
-bash scripts/bytetrack/run_byte_track.sh <DET_DATA_DIR> <TRACK_DIR>
-```
-
-## Risk Estimation (Crowd Risk Score)
-We proposed a quantitative metric for evaluating crowd-related risks.
-[Quantifying Risk in Pedestrian Crowds Using Divergence Estimated from Flows of Head-Tracking Data (BMVC 2025)]()
-by Haruto Nakayama *et al.*
-
-<img src="figs/method_flow.png" alt="Process for computing Crowd Risk Score (CRS)" />
-
-
+### Run detection
 ```bash
-bash scripts/crowd_risk_score/run_crs.sh <TRACK_DIR> <OUT_DIR> <BEV_FILE> <MAP_SIZE_FILE>
+bash demo_outputs/202408_Yokohama_WorldPorters/detection_run_info/run.sh
 ```
 
-## Finetuning P2PNet
-
-### Training
-
-#### Local
-Set train data in "datasets" directory and execute the following command.
-
+### Run tracking
 ```bash
-python src/main.py p2p default.epochs=500 \
-                        dataset.name=Dataset \
-                        optimizer.batch_size.train=8 \
-                        optimizer.batch_size.test=2 \
+python -m run_tracking.main \
+hydra_log_dir=demo_outputs/202408_Yokohama_WorldPorters/tracking_hydra_log \
+node_type=rt_HC \
+result_dir=demo_outputs/202408_Yokohama_WorldPorters/results
 ```
-or 
-```bash
-bash scripts/run_train.sh <DATASET>
-```
-
-#### Tsukuba
-
-Use `scripts/run_cotton.sh`.
-
-If you don't use wandb, set default.wandb=False and ignore Project_name and Run_name.
-
-#### ABCI
-
-Use `scripts/abci_multi_node.sh`.
-
-If you don't use wandb, set default.wandb=False and ignore Project_name and Run_name.
-
-### Inference
-
-```bash
-python src/run_predict.py <Save_dir> <Weight_path> <Weight_name> <Dataset_name>
-```
-
-### Metric
-
-```bash
-python src/calc_metric.py <Save_dir> <Weight_path> <Weight_name> <Dataset_name>
-```
-
-
-### Visualization
-
-```bash
-python create_graph.py <Save_dir> <Source_dir> <Dataset_name> <Weight_name>
-python create_mov.py <Save_dir> <Source_dir> <Dataset_name> <Weight_name>
-python create_movie_graph.py <Save_dir> <Source_dir> <Dataset_name> <Weight_name>
-```
-
-If you want run all at once,
-```bash
-bash vis_codes/vis_scripts.sh <Weight_path> <Weight_name> <Dataset_name>
-```
-

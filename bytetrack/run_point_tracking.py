@@ -1,12 +1,11 @@
 import argparse
 import numpy as np
-from track_utils.byte_tracker import BYTETracker
+from bytetrack.track_utils.byte_tracker import BYTETracker
 import pandas as pd
 import os
 import glob
 from tqdm import tqdm
 import logging
-import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from collections import defaultdict
 
@@ -16,10 +15,12 @@ logger = logging.getLogger(__name__)
 
 def make_parser():
     parser = argparse.ArgumentParser("ByteTrack Point Tracker")
-    parser.add_argument("--save_dir", type=str, default="byte_track/track_data")
     parser.add_argument(
-        "--source_dir", type=str, default="byte_track/full_detection/WorldPorters_noon"
+        "--detection_data_dir",
+        type=str,
+        default="byte_track/full_detection/WorldPorters_noon",
     )
+    parser.add_argument("--save_dir", type=str, default="byte_track/track_data")
     parser.add_argument("--img_h_size", type=int, default=4320)
     parser.add_argument("--img_w_size", type=int, default=7680)
     parser.add_argument("--track_thresh", type=float, default=0.6)
@@ -31,19 +32,9 @@ def make_parser():
         default="euclidean",
         choices=["maha", "euclidean"],
     )
-    parser.add_argument("--mot20", dest="mot20", default=False, action="store_true")
-    parser.add_argument("--node_type", type=str, default="rt_HG")
-    parser.add_argument(
-        "--log_level",
-        type=str,
-        default="INFO",
-        choices=["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"],
-    )
-    parser.add_argument("--max_frames", type=int, default=0, help="0: all, >0: limit")
     return parser
 
 
-# ---- 高速ローダ（並列 I/O） -----------------------------------------
 def _load_txt_to_np(path: str) -> np.ndarray:
     return pd.read_csv(path, header=None, sep=r"\s+", dtype=np.float32).to_numpy()
 
@@ -97,7 +88,6 @@ def interpolate_tracklets(tracklets):
     return tracklets
 
 
-# ---- Frame-by-frame output (parallel & fast with string buffer) -------------
 def _write_frame_txt(path: str, rows: list[list[float]]) -> None:
     # np.savetxt tends to be slow with many small files. Use string concatenation for batch output.
     # Format: id(int), x, y separated by commas
@@ -160,30 +150,24 @@ def main():
 
     logger.info("=== ByteTrack Point Tracker started ===")
 
+    tracking(args, disable_tqdm)
+
+
+def tracking(args, detection_data_dir, save_dir, disable_tqdm):
     # Initialize tracker
     tracker = BYTETracker(args)
     tracker.distance_metric = args.distance_metric
     img_size = (int(args.img_h_size), int(args.img_w_size))
 
-    # Detection file list
-    path2det_list = sorted(glob.glob(f"{args.source_dir}/*.txt"))
-    if not path2det_list:
-        raise FileNotFoundError(args.source_dir)
-    if args.max_frames > 0:
-        path2det_list = path2det_list[: args.max_frames]
-
-    time_A = time.time()
-
-    # 先読み I/O（並列）
-    io_workers = os.cpu_count()
+    loader_workers = 1
+    path2det_list = sorted(glob.glob(f"{detection_data_dir}/*.txt"))
     dets_list = load_all_detections(
-        path2det_list, workers=io_workers, disable_tqdm=disable_tqdm
+        path2det_list, workers=loader_workers, disable_tqdm=disable_tqdm
     )
 
     all_data = []
     append_all = all_data.append
 
-    # 逐次追跡（ここは依存あり）
     for detections in tqdm(dets_list, desc="Tracking", disable=disable_tqdm):
         online_targets = tracker.update(detections, img_size, img_size)
 
@@ -200,10 +184,6 @@ def main():
             out[i, 2] = dp[1]
         append_all(out)
 
-    time_B = time.time()
-    logger.info(f"Tracking completed in: {time_B - time_A:.2f} seconds")
-
-    # tracklets 構築（辞書→配列）
     tracklets = {}
     for frame_idx, frame_arr in enumerate(all_data, start=1):
         if frame_arr.size == 0:
@@ -220,28 +200,16 @@ def main():
             tr["frames"].append(frame_idx)
             tr["points"].append((float(x), float(y)))
 
-    time_C = time.time()
-    logger.info(f"Tracklets generation completed in: {time_C - time_B:.2f} seconds")
-
     interpolated_tracklets = interpolate_tracklets(tracklets)
 
-    time_D = time.time()
-    logger.info(f"Interpolation completed in: {time_D - time_C:.2f} seconds")
-
-    # Save txt files by frame (parallel)
-    logger.info("Saving...")
-    save_workers = os.cpu_count()
+    save_workers = 1
     create_frame_txt_files(
         interpolated_tracklets,
-        args.save_dir,
-        total_frames=len(path2det_list),
+        save_dir,
+        total_frames=len(dets_list),
         workers=save_workers,
         disable_tqdm=disable_tqdm,
     )
-
-    time_E = time.time()
-    logger.info(f"Save completed in: {time_E - time_D:.2f} seconds")
-    logger.info("=== Completed ===")
 
 
 if __name__ == "__main__":

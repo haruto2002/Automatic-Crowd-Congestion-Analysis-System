@@ -1,0 +1,18 @@
+input_video_path_dir: demo_outputs/demo_videos/detection_run_info
+output_dir: demo_outputs/demo_videos/results
+gpu_id: 0
+hydra_log_dir: ''
+io_setting:
+  _target_: run_detection.io_setting.IOSetting
+  input_video_path_dir: ${input_video_path_dir}
+  gpu_id: ${gpu_id}
+  save_root_dir: ${output_dir}
+detector:
+  _target_: run_detection.detector.Detector
+  cfg_path: p2pnet/conf/p2p.yaml
+  weight_path: cutout.pth
+  gpu_id: ${gpu_id}
+  image_size:
+  - 4320
+  - 7680
+  dtype: float16

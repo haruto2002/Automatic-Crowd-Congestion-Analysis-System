@@ -10,7 +10,6 @@ cd $WORKDIR
 
 Dataset=$1
 
-
 python p2pnet/main.py p2p default.epochs=500 \
                         dataset.name=$Dataset \
                         optimizer.batch_size.train=8 \

@@ -7,10 +7,10 @@ import torch
 from torch import nn
 from timm.scheduler import CosineLRScheduler
 
-from network.backbone import Backbone_VGG
-from network.loss_fn import SetCriterion_Crowd
-from network.matcher import HungarianMatcher_Crowd
-from network.p2pnet import P2PNet
+from p2pnet.network.backbone import Backbone_VGG
+from p2pnet.network.loss_fn import SetCriterion_Crowd
+from p2pnet.network.matcher import HungarianMatcher_Crowd
+from p2pnet.network.p2pnet import P2PNet
 
 
 def setup_device():
